@@ -2,10 +2,16 @@
 # Summarize and visualize coding masks analysis results
 # Yidan Cui
 # Initiate date: 2025/02/21
-# Current date: 2025/02/28
+# Current date: 2026/12/07
 ##########################################################
 
+## calibrate is used to label the top hits in the Manhattan plot (annotateP)
+library(calibrate)
+
 setwd("/PATH/TO/RESULTS")
+
+## genes_info is an internal dataset of SurvSTAAR
+genes_info = SurvSTAAR:::genes_info
 
 geneCoding_all = NULL
 
@@ -21,17 +27,27 @@ for (i in 1:length(filename)) {
 }
 
 
+## SurvSTAAR-O p-value, number of rare variants (num_variant) and cumulative MAC (cMAC) of each category
+## (num_variant and cMAC are NA if the category is skipped)
+category_summary = function(result) {
+  out = list()
+  for (k in names(result$SurvSTAAR_O_all)) {
+    out[[k]] = result$SurvSTAAR_O_all[[k]]
+    out[[paste0(k, "_num_variant")]] = if (is.null(result[[k]][["num_variant"]])) NA else result[[k]][["num_variant"]]
+    out[[paste0(k, "_cMAC")]] = if (is.null(result[[k]][["cMAC"]])) NA else result[[k]][["cMAC"]]
+  }
+  as.data.frame(out, check.names = FALSE)
+}
+
 survstaar_coding = NULL
 pb <- txtProgressBar(min = 1, max = length(geneCoding_all), style = 3)
 
 for (j in 1:length(geneCoding_all)) {
 
-  if (inherits(geneCoding_all[[j]], "try-error")) {
-    survstaar_coding_temp = rep(NA, 7)
-  } else {
-    survstaar_coding_temp = as.data.frame(t(geneCoding_all[[j]]$SurvSTAAR_O_all))
-    survstaar_coding_temp=cbind(geneCoding_all[[j]]$gene_info, survstaar_coding_temp)
-  }
+  ## genes with an error have no results (they are listed in no_results below)
+  if (inherits(geneCoding_all[[j]], "try-error")) next
+
+  survstaar_coding_temp = cbind(geneCoding_all[[j]]$gene_info, category_summary(geneCoding_all[[j]]))
 
   survstaar_coding = rbind(survstaar_coding, survstaar_coding_temp)
 
@@ -52,7 +68,8 @@ save(survstaar_coding, file = "./survstaar_coding.rda")
 
 
 ## Manhattan plot
-colnames(survstaar_coding)[3:7] = c("pLoF", "pLoF+D", "Missense", "Disruptive Missense", "Synonymous")
+colnames(survstaar_coding)[match(c("plof", "plof_ds", "missense", "dmissense", "synonymous"), colnames(survstaar_coding))] =
+  c("pLoF", "pLoF+D", "Missense", "Disruptive Missense", "Synonymous")
 
 png(filename = "./manhattan_coding.png", width = 13, height = 8, units = "in", res = 300)
 SurvSTAAR_Manhattan(result_data = survstaar_coding,
@@ -71,7 +88,7 @@ dev.off()
 
 
 ## QQplot
-pval_result = survstaar_coding[,3:7]
+pval_result = survstaar_coding[, c("pLoF", "pLoF+D", "Missense", "Disruptive Missense", "Synonymous")]
 
 png(filename = "qqplot_coding.png", width = 7, height = 7, units = "in", res = 300)
 SurvSTAAR_QQplot(pval_result = pval_result, pch = 0:4, legned_title = FALSE,

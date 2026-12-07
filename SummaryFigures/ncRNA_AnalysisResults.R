@@ -2,10 +2,16 @@
 # Summarize and visualize ncRNA masks analysis results
 # Yidan Cui
 # Initiate date: 2025/02/28
-# Current date: 2025/02/28
+# Current date: 2026/12/07
 ##########################################################
 
+## calibrate is used to label the top hits in the Manhattan plot (annotateP)
+library(calibrate)
+
 setwd("/PATH/TO/RESULTS")
+
+## ncRNA_info is an internal dataset of SurvSTAAR
+ncRNA_info = SurvSTAAR:::ncRNA_info
 
 ncRNA_all = NULL
 
@@ -26,12 +32,17 @@ pb <- txtProgressBar(min = 1, max = length(ncRNA_all), style = 3)
 
 for (j in 1:length(ncRNA_all)) {
 
-  if (inherits(ncRNA_all[[j]], "try-error")) {
-    survstaar_ncRNA_temp = rep(NA, 3)
-  } else {
-    survstaar_ncRNA_temp = as.data.frame(t(ncRNA_all[[j]]$SurvSTAAR_O))
-    survstaar_ncRNA_temp=cbind(ncRNA_all[[j]]$gene_info, survstaar_ncRNA_temp)
-  }
+  ## genes with an error have no results (they are listed in no_results below)
+  if (inherits(ncRNA_all[[j]], "try-error")) next
+
+  ## SurvSTAAR-O p-value, number of rare variants (num_variant) and cumulative MAC (cMAC)
+  ## (num_variant and cMAC are NA if the ncRNA is skipped)
+  result_j = ncRNA_all[[j]]
+  survstaar_ncRNA_temp = data.frame(Chr = result_j$gene_info[["chr"]],
+                                    ncRNA = result_j$gene_info[["gene_name"]],
+                                    SurvSTAAR_O = result_j[["SurvSTAAR_O"]],
+                                    num_variant = if (is.null(result_j[["num_variant"]])) NA else result_j[["num_variant"]],
+                                    cMAC = if (is.null(result_j[["cMAC"]])) NA else result_j[["cMAC"]])
 
   survstaar_ncRNA = rbind(survstaar_ncRNA, survstaar_ncRNA_temp)
 
@@ -41,37 +52,45 @@ for (j in 1:length(ncRNA_all)) {
 table(survstaar_ncRNA$Chr)
 table(ncRNA_info$Chr)
 
-no_results = setdiff(ncRNA_info$ncRNA, survstaar_ncRNA$ncRNA)
-ncRNA_info[which(ncRNA_info$ncRNA %in% no_results),]
+## some ncRNA names appear on more than one chromosome, so ncRNA are matched by chromosome and name
+ncRNA_key = paste0(ncRNA_info$Chr, ":", ncRNA_info$ncRNA)
+result_key = paste0(survstaar_ncRNA$Chr, ":", survstaar_ncRNA$ncRNA)
 
-survstaar_ncRNA = survstaar_ncRNA[na.omit(match(ncRNA_info$ncRNA, survstaar_ncRNA$ncRNA)),]
+no_results = ncRNA_info[!(ncRNA_key %in% result_key), ]
+no_results
+
+survstaar_ncRNA = survstaar_ncRNA[na.omit(match(ncRNA_key, result_key)),]
 ncRNA_info$mid_pos = (ncRNA_info$Start_POS + ncRNA_info$End_POS) / 2
-survstaar_ncRNA$pos = ncRNA_info$mid_pos[match(survstaar_ncRNA$ncRNA, ncRNA_info$ncRNA)]
+survstaar_ncRNA$pos = ncRNA_info$mid_pos[match(paste0(survstaar_ncRNA$Chr, ":", survstaar_ncRNA$ncRNA), ncRNA_key)]
 
 save(survstaar_ncRNA, file = "./survstaar_ncRNA.rda")
 
 
 ## Manhattan plot
-colnames(survstaar_ncRNA)[3] = c("ncRNA")
+## the legend shows the name of the p-value column, so the p-value column is named "ncRNA" for the plot only
+survstaar_ncRNA_plot = data.frame(Chr = survstaar_ncRNA$Chr,
+                                  ncRNA_name = survstaar_ncRNA$ncRNA,
+                                  ncRNA = survstaar_ncRNA$SurvSTAAR_O,
+                                  pos = survstaar_ncRNA$pos)
 
 png(filename = "./manhattan_ncRNA.png", width = 13, height = 8, units = "in", res = 300)
-SurvSTAAR_Manhattan(result_data = survstaar_ncRNA,
-                    name = "ncRNA", chr = "Chr", pos = "pos",
+SurvSTAAR_Manhattan(result_data = survstaar_ncRNA_plot,
+                    name = "ncRNA_name", chr = "Chr", pos = "pos",
                     col = c("#D68800", "#12008B"), max_y = 20,
-                    pval = c("ncRNA"), pch = 1, 
+                    pval = c("ncRNA"), pch = 1,
                     annotateP = 2.5e-6, genoline = 2.5e-6, legned_title = "")
 
 ## no label
-# SurvSTAAR_Manhattan(result_data = survstaar_ncRNA,
-#                     name = "ncRNA", chr = "Chr", pos = "pos",
+# SurvSTAAR_Manhattan(result_data = survstaar_ncRNA_plot,
+#                     name = "ncRNA_name", chr = "Chr", pos = "pos",
 #                     col = c("#D68800", "#12008B"), max_y = 20,
-#                     pval = c("ncRNA"), pch = 1, 
+#                     pval = c("ncRNA"), pch = 1,
 #                     genoline = 2.5e-6, legned_title = "")
 dev.off()
 
 
 ## QQplot
-pval_result = survstaar_ncRNA[,3,F]
+pval_result = survstaar_ncRNA[, "SurvSTAAR_O", drop = FALSE]
 
 png(filename = "qqplot_ncRNA.png", width = 7, height = 7, units = "in", res = 300)
 SurvSTAAR_QQplot(pval_result = pval_result, pch = 1, legned_title = FALSE,

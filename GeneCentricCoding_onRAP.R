@@ -3,7 +3,7 @@
 # on UK Biobank Research Analysis Platform
 # Yidan Cui
 # Initiate date: 2025/02/20
-# Current date: 2025/04/10
+# Current date: 2026/12/07
 ##########################################################
 
 rm(list = ls())
@@ -20,6 +20,7 @@ suppressPackageStartupMessages(library(stats, quietly = T))
 suppressPackageStartupMessages(library(data.table, quietly = T))
 suppressPackageStartupMessages(library(CompQuadForm, quietly = T))
 suppressPackageStartupMessages(library(SurvSTAAR, quietly = T))
+if (packageVersion("SurvSTAAR") < "0.1.2") stop("This pipeline requires SurvSTAAR (>= 0.1.2), please update SurvSTAAR.")
 
 print(sessionInfo())
 
@@ -53,6 +54,7 @@ default_args <- list(
   use_SPA = TRUE,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   rm_long = TRUE,
   rm_long_cutoff = 3000,
   verbose = TRUE
@@ -60,7 +62,7 @@ default_args <- list(
 
 num_args = c("chr", "set", "Nsets", "geno_missing_cutoff", "rare_maf_cutoff", "rare_num_cutoff",
              "min_maf_cutoff", "ultra_rare_mac_cutoff", "SPA_filter_cutoff", "rm_long_cutoff")
-log_args = c("Use_annotation_weights", "combine_ultra_rare", "use_SPA", "SPA_filter", "rm_long", "verbose")
+log_args = c("Use_annotation_weights", "combine_ultra_rare", "use_SPA", "SPA_filter", "extend_CGF", "rm_long", "verbose")
 
 
 args <- commandArgs(TRUE)
@@ -83,6 +85,8 @@ rap_load_as(args_list$Annotation.name.catalog.file, "Annotation_name_catalog")
 print(paste0("Load annotation catalog data successfully! ", args_list$Annotation.name.catalog.file))
 
 
+## genes_info is an internal dataset of SurvSTAAR
+genes_info = SurvSTAAR:::genes_info
 genes_info_chr = genes_info[genes_info$Chr == args_list$chr, ]
 print(paste0("Number of masks in chr", args_list$chr, " is: ", nrow(genes_info_chr)))
 
@@ -107,6 +111,7 @@ if (Nsets != 1) {
 } else if (Nsets == 1) {
 
   numSet = length_allSet
+  idSet = genes_info_chr$Gene
   print(paste0("In this job, there are ", numSet, " masks will be tested"))
 
 }
@@ -132,7 +137,7 @@ for (j in 1:length(idSet)) {
   gene_name = idSet[j]
   print(paste0(j, "/", length(idSet), "      ", gene_name))
 
-  geneCoding_results[[j]] = try(geneCentricCoding(gene_name = gene_name,
+  geneCoding_results[[j]] = try(GeneCentricCoding(gene_name = gene_name,
                                                   genofile = genofile,
                                                   objNull = objNull,
                                                   genes_info = genes_info_chr,
@@ -153,6 +158,7 @@ for (j in 1:length(idSet)) {
                                                   use_SPA = args_list$use_SPA,
                                                   SPA_filter = args_list$SPA_filter,
                                                   SPA_filter_cutoff = args_list$SPA_filter_cutoff,
+                                                  extend_CGF = args_list$extend_CGF,
                                                   rm_long = args_list$rm_long,
                                                   rm_long_cutoff = args_list$rm_long_cutoff,
                                                   verbose = args_list$verbose), silent = FALSE)

@@ -2,7 +2,7 @@
 # Split WGS/WES data analysis into specific parts
 # Yidan Cui
 # Initiate date: 2025/02/20
-# Current date: 2025/02/20
+# Current date: 2026/12/07
 ##########################################################
 
 rm(list = ls())
@@ -10,6 +10,7 @@ gc()
 
 
 library(SurvSTAAR)
+genes_info = SurvSTAAR:::genes_info
 
 job_num = c()
 for (chr in 1:22) {

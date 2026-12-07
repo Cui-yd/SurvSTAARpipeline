@@ -3,7 +3,7 @@
 # on High Performance Computing Cluster
 # Yidan Cui
 # Initiate date: 2025/02/21
-# Current date: 2025/04/10
+# Current date: 2026/12/07
 ##########################################################
 
 rm(list = ls())
@@ -16,6 +16,7 @@ suppressPackageStartupMessages(library(data.table, quietly = T))
 suppressPackageStartupMessages(library(Matrix, quietly = T))
 suppressPackageStartupMessages(library(SeqArray, quietly = T))
 suppressPackageStartupMessages(library(SurvSTAAR, quietly = T))
+if (packageVersion("SurvSTAAR") < "0.1.2") stop("This pipeline requires SurvSTAAR (>= 0.1.2), please update SurvSTAAR.")
 
 print(sessionInfo())
 
@@ -38,6 +39,7 @@ default_args = list(
   use_SPA = TRUE,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   min_mac_cutoff = NULL,
   min_maf_cutoff = 0.01,
   chunk_size = 5e3,
@@ -46,7 +48,7 @@ default_args = list(
 
 num_args = c("chr", "set", "Nsets", "start_loc", "end_loc", "geno_missing_cutoff",
              "SPA_filter_cutoff", "min_mac_cutoff", "min_maf_cutoff", "chunk_size")
-log_args = c("use_SPA", "SPA_filter", "verbose")
+log_args = c("use_SPA", "SPA_filter", "extend_CGF", "verbose")
 
 args <- commandArgs(TRUE)
 
@@ -68,7 +70,7 @@ print(paste0("Load objnull data successfully! ", args_list$objnull.file))
 output_name = paste0(args_list$output.file,".rda")
 
 position = as.numeric(seqGetData(genofile, "position"))
-length_allSet = nrow(position)
+length_allSet = length(position)
 
 begin = Sys.time()
 print(paste0("Begin running the program at ", begin))
@@ -80,6 +82,8 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
   print(paste0("In this job, there are ", length_allSet, " single variants will be tested"))
 
   individual_results = IndividualTestGDS(objNull = objNull,
+                                         start_loc = min(position),
+                                         end_loc = max(position),
                                          genofile = genofile,
                                          chr = args_list$chr,
                                          rs_channel =  args_list$rs_channel,
@@ -88,6 +92,7 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
                                          use_SPA = args_list$use_SPA,
                                          SPA_filter = args_list$SPA_filter,
                                          SPA_filter_cutoff = args_list$SPA_filter_cutoff,
+                                         extend_CGF = args_list$extend_CGF,
                                          geno_missing_cutoff = args_list$geno_missing_cutoff,
                                          geno_missing_imputation = args_list$geno_missing_imputation,
                                          min_mac_cutoff = args_list$min_mac_cutoff,
@@ -109,6 +114,7 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
                                          use_SPA = args_list$use_SPA,
                                          SPA_filter = args_list$SPA_filter,
                                          SPA_filter_cutoff = args_list$SPA_filter_cutoff,
+                                         extend_CGF = args_list$extend_CGF,
                                          geno_missing_cutoff = args_list$geno_missing_cutoff,
                                          geno_missing_imputation = args_list$geno_missing_imputation,
                                          min_mac_cutoff = args_list$min_mac_cutoff,
@@ -127,14 +133,14 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
 
     if (set == Nsets) {
       numSet = length_allSet - ceiling(length_allSet / Nsets) * (Nsets - 1)
-      position_Set = position[(length_allSet - numSet + 1):length_allSet, ]
-      args_list$start_loc = min(position_Set[, 4])
-      args_list$end_loc = max(position_Set[, 4])
+      position_Set = position[(length_allSet - numSet + 1):length_allSet]
+      args_list$start_loc = min(position_Set)
+      args_list$end_loc = max(position_Set)
     } else {
       numSet = ceiling(length_allSet / Nsets)
-      position_Set = position[(numSet * (set - 1) + 1):(numSet * set), ]
-      args_list$start_loc = min(position_Set[, 4])
-      args_list$end_loc = max(position_Set[, 4])
+      position_Set = position[(numSet * (set - 1) + 1):(numSet * set)]
+      args_list$start_loc = min(position_Set)
+      args_list$end_loc = max(position_Set)
     }
 
     print(paste0("In sub-job ", set , ", there are ", numSet, " masks will be tested"))
@@ -150,6 +156,7 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
                                            use_SPA = args_list$use_SPA,
                                            SPA_filter = args_list$SPA_filter,
                                            SPA_filter_cutoff = args_list$SPA_filter_cutoff,
+                                           extend_CGF = args_list$extend_CGF,
                                            geno_missing_cutoff = args_list$geno_missing_cutoff,
                                            geno_missing_imputation = args_list$geno_missing_imputation,
                                            min_mac_cutoff = args_list$min_mac_cutoff,
@@ -162,6 +169,8 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
     print(paste0("In this job, there are ", length_allSet, " single variants will be tested"))
 
     individual_results = IndividualTestGDS(objNull = objNull,
+                                           start_loc = min(position),
+                                           end_loc = max(position),
                                            genofile = genofile,
                                            chr = args_list$chr,
                                            rs_channel =  args_list$rs_channel,
@@ -170,6 +179,7 @@ if (is.null(args_list$set) & is.null(args_list$Nsets) & is.null(args_list$start_
                                            use_SPA = args_list$use_SPA,
                                            SPA_filter = args_list$SPA_filter,
                                            SPA_filter_cutoff = args_list$SPA_filter_cutoff,
+                                           extend_CGF = args_list$extend_CGF,
                                            geno_missing_cutoff = args_list$geno_missing_cutoff,
                                            geno_missing_imputation = args_list$geno_missing_imputation,
                                            min_mac_cutoff = args_list$min_mac_cutoff,

@@ -45,6 +45,9 @@ BiocManager::install(c("SeqArray", "SeqVarTools", "GenomicFeatures", "TxDb.Hsapi
 devtools::install_github("Cui-yd/SurvSTAAR", ref = "main")
 ```
 
+**Note:** This pipeline requires SurvSTAAR (>= 0.1.2).
+- `extend_CGF` (default `FALSE`): for extremely rare variants, the saddlepoint approximation (SPA) may fail to compute a p-value. With `FALSE`, such a variant gets `Pvalue_SPA = NA` in the individual analysis. With `TRUE`, a p-value is always returned, but it is not reliable and may lead to false positives, so results should be interpreted with great caution. To change it, add `--extend_CGF=T` to the commands (RAP) or set the corresponding column of the arguments file to `TRUE` (HPC).
+
 ## Usage
 
 ### Step 0.1: Generate annotated GDS (aGDS) file using FAVORannotator
@@ -216,6 +219,8 @@ Use the provided script to organize the corresponding analysis results and gener
 - <a href="SummaryFigures/Coding_AnalysisResults.R">**SummaryFigures/Coding_AnalysisResults.R**</a>
 - <a href="SummaryFigures/NonCoding_AnalysisResults.R">**SummaryFigures/NonCoding_AnalysisResults.R**</a>
 - <a href="SummaryFigures/ncRNA_AnalysisResults.R">**SummaryFigures/ncRNA_AnalysisResults.R**</a>
+
+The coding, noncoding and ncRNA scripts use the **calibrate** package to label the top hits in the Manhattan plots. Please install it first: `install.packages("calibrate")`.
 
 **Input:**
 Revise the setwd() path to your results directory.

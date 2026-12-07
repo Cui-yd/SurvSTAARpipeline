@@ -2,10 +2,16 @@
 # Summarize and visualize noncoding masks analysis results
 # Yidan Cui
 # Initiate date: 2025/02/21
-# Current date: 2025/02/28
+# Current date: 2026/12/07
 ##########################################################
 
+## calibrate is used to label the top hits in the Manhattan plot (annotateP)
+library(calibrate)
+
 setwd("/PATH/TO/RESULTS")
+
+## genes_info is an internal dataset of SurvSTAAR
+genes_info = SurvSTAAR:::genes_info
 
 geneNonCoding_all = NULL
 
@@ -21,17 +27,27 @@ for (i in 1:length(filename)) {
 }
 
 
+## SurvSTAAR-O p-value, number of rare variants (num_variant) and cumulative MAC (cMAC) of each category
+## (num_variant and cMAC are NA if the category is skipped)
+category_summary = function(result) {
+  out = list()
+  for (k in names(result$SurvSTAAR_O_all)) {
+    out[[k]] = result$SurvSTAAR_O_all[[k]]
+    out[[paste0(k, "_num_variant")]] = if (is.null(result[[k]][["num_variant"]])) NA else result[[k]][["num_variant"]]
+    out[[paste0(k, "_cMAC")]] = if (is.null(result[[k]][["cMAC"]])) NA else result[[k]][["cMAC"]]
+  }
+  as.data.frame(out, check.names = FALSE)
+}
+
 survstaar_noncoding = NULL
 pb <- txtProgressBar(min = 1, max = length(geneNonCoding_all), style = 3)
 
 for (j in 1:length(geneNonCoding_all)) {
 
-  if (inherits(geneNonCoding_all[[j]], "try-error")) {
-    survstaar_noncoding_temp = rep(NA, 9)
-  } else {
-    survstaar_noncoding_temp = as.data.frame(t(geneNonCoding_all[[j]]$SurvSTAAR_O_all))
-    survstaar_noncoding_temp=cbind(geneNonCoding_all[[j]]$gene_info, survstaar_noncoding_temp)
-  }
+  ## genes with an error have no results (they are listed in no_results below)
+  if (inherits(geneNonCoding_all[[j]], "try-error")) next
+
+  survstaar_noncoding_temp = cbind(geneNonCoding_all[[j]]$gene_info, category_summary(geneNonCoding_all[[j]]))
 
   survstaar_noncoding = rbind(survstaar_noncoding, survstaar_noncoding_temp)
 
@@ -52,7 +68,8 @@ save(survstaar_noncoding, file = "./survstaar_noncoding.rda")
 
 
 ## Manhattan plot
-colnames(survstaar_noncoding)[3:9] = c("Upstream","Downstream","UTR","Promoter_CAGE","Promoter_DHS","Enhancer_CAGE","Enhancer_DHS")
+colnames(survstaar_noncoding)[match(c("upstream","downstream","UTR","promoter_CAGE","promoter_DHS","enhancer_CAGE","enhancer_DHS"), colnames(survstaar_noncoding))] =
+  c("Upstream","Downstream","UTR","Promoter_CAGE","Promoter_DHS","Enhancer_CAGE","Enhancer_DHS")
 
 png(filename = "./manhattan_noncoding.png", width = 13, height = 8, units = "in", res = 300)
 SurvSTAAR_Manhattan(result_data = survstaar_noncoding,
@@ -71,7 +88,7 @@ dev.off()
 
 
 ## QQplot
-pval_result = survstaar_noncoding[,3:9]
+pval_result = survstaar_noncoding[, c("Upstream","Downstream","UTR","Promoter_CAGE","Promoter_DHS","Enhancer_CAGE","Enhancer_DHS")]
 
 png(filename = "qqplot_noncoding.png", width = 7, height = 7, units = "in", res = 300)
 SurvSTAAR_QQplot(pval_result = pval_result, pch = 0:6, legned_title = FALSE,

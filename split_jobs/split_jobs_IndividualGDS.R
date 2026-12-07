@@ -2,7 +2,7 @@
 # Split WGS/WES data analysis into specific parts
 # Yidan Cui
 # Initiate date: 2025/02/21
-# Current date: 2025/02/21
+# Current date: 2026/12/07
 ##########################################################
 
 rm(list = ls())
@@ -15,9 +15,11 @@ library(SeqArray)
 
 aGDS.file = "aGDS.file.name"  ## without chromosome number
 
+job_num = c()
 for (chr in 1:22) {
-  genofile = seqOpen(paste0("aGDS.file"), chr, ".gds")
+  genofile = seqOpen(paste0(aGDS.file, chr, ".gds"))
   variant.id = seqGetData(genofile, "variant.id")
+  seqClose(genofile)
   chr_num = length(variant.id)
   job_num[chr] = ceiling(chr_num / 5e5)
 }

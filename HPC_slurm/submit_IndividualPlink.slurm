@@ -12,8 +12,8 @@ source activate survstaar
 
 
 mapfile -t args < args_IndividualPlink.txt
-IFS=' ' read -r chr set Nsets output objnull plink verbose <<< "${args[$SLURM_ARRAY_TASK_ID-1]}"
+IFS=' ' read -r chr set Nsets output objnull plink extend_CGF verbose <<< "${args[$SLURM_ARRAY_TASK_ID-1]}"
 
 
-Rscript IndividualAnalysisPlink_onCluster.R --chr="$chr" --set="$set" --Nsets="$Nsets" --output.file="$output" --objnull.file="$objnull" --plink.file="$plink" --verbose="$verbose"
+Rscript IndividualAnalysisPlink_onCluster.R --chr="$chr" --set="$set" --Nsets="$Nsets" --output.file="$output" --objnull.file="$objnull" --plink.file="$plink" --extend_CGF="$extend_CGF" --verbose="$verbose"
 

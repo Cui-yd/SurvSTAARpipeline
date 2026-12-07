@@ -2,7 +2,7 @@
 # Split WGS/WES data analysis into specific parts
 # Yidan Cui
 # Initiate date: 2025/02/21
-# Current date: 2025/02/21
+# Current date: 2026/12/07
 ##########################################################
 
 rm(list = ls())
@@ -28,7 +28,7 @@ for (chr in 1:22) {
 plink.file = "plink.file.name"  ## without chromosome number
 
 for (chr in 1:22) {
-  bim_data_chr = fread(paste0("plink.file"), chr, ".bim")
+  bim_data_chr = fread(paste0(plink.file, chr, ".bim"))
   chr_num = nrow(bim_data_chr)
   job_num[chr] = ceiling(chr_num / 1e5)
 }

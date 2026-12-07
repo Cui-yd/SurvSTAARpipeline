@@ -9,6 +9,6 @@ for chr in {1..22}; do
     done
 
     for set in $(seq 1 $Nsets); do
-        echo "Rscript IndividualAnalysisPlink_onRAP.R --chr=${chr} --set=${set} --Nsets=${Nsets} --output.file=Individual_results_chr${chr}_${set} --objnull.file=objNull_chr${chr}.rda --plink.file=ukb.plink.chr${chr} --verbose=T"
+        echo "Rscript IndividualAnalysisPlink_onRAP.R --chr=${chr} --set=${set} --Nsets=${Nsets} --output.file=Individual_results_chr${chr}_${set} --objnull.file=objNull_chr${chr}.rda --plink.file=ukb.plink.chr${chr} --extend_CGF=F --verbose=T"
     done
 done  >> SAK_batch_individualPlink.txt

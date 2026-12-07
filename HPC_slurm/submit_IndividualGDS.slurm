@@ -12,8 +12,8 @@ source activate survstaar
 
 
 mapfile -t args < args_IndividualGDS.txt
-IFS=' ' read -r chr set Nsets output objnull agds QC_label verbose <<< "${args[$SLURM_ARRAY_TASK_ID-1]}"
+IFS=' ' read -r chr set Nsets output objnull agds QC_label extend_CGF verbose <<< "${args[$SLURM_ARRAY_TASK_ID-1]}"
 
 
-Rscript IndividualAnalysisGDS_onCluster.R --chr="$chr" --set="$set" --Nsets="$Nsets" --output.file="$output" --objnull.file="$objnull" --agds.file="$agds" --QC_label="$QC_label" --verbose="$verbose"
+Rscript IndividualAnalysisGDS_onCluster.R --chr="$chr" --set="$set" --Nsets="$Nsets" --output.file="$output" --objnull.file="$objnull" --agds.file="$agds" --QC_label="$QC_label" --extend_CGF="$extend_CGF" --verbose="$verbose"
 
